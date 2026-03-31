@@ -1,0 +1,38 @@
+# ChipTimer - RFID Race Timing Application
+# Production Build Dependencies for Windows EXE
+
+# PyQt6 for modern desktop UI
+PyQt6>=6.6.0
+
+# PyQt6 additional modules (often included with main package)
+PyQt6-Qt6>=6.6.0
+PyQt6-sip>=13.6.0
+
+# Serial communication for RFID readers
+pyserial>=3.5
+
+# XLSX export functionality
+openpyxl>=3.1.2
+
+# Google Sheets integration
+google-api-python-client>=2.100.0
+google-auth>=2.23.0
+google-auth-oauthlib>=1.1.0
+google-auth-httplib2>=0.1.1
+
+# Data processing
+pandas>=2.1.0
+
+# PyInstaller for building Windows EXE
+pyinstaller>=6.3.0
+
+# System requirements:
+# - Python 3.12 (recommended)
+# - Windows 10/11
+# - Visual C++ Redistributable (usually included with Python installations)
+
+# Installation:
+# pip install -r requirements.txt
+
+# Run application:
+# python -m app.main

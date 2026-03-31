@@ -1,0 +1,18 @@
+# ChipTimer Build Requirements
+# Additional packages needed for building the production executable
+
+# Core build tool
+PyInstaller>=6.0.0
+
+# System monitoring for validation
+psutil>=5.9.0
+
+# Existing requirements (from main requirements.txt)
+PyQt6==6.6.1
+PyQt6-Qt6==6.6.1
+PyQt6-sip==13.6.0
+pyserial>=3.5
+openpyxl==3.1.2
+google-api-python-client==2.108.0
+google-auth-oauthlib==1.1.0
+google-auth-httplib2==0.1.1

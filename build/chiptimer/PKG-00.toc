@@ -1,0 +1,91 @@
+('C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+ 'versions\\Working Directory\\Chip UI-9\\build\\chiptimer\\ChipTimer.pkg',
+ {'BINARY': True,
+  'DATA': True,
+  'EXECUTABLE': True,
+  'EXTENSION': True,
+  'PYMODULE': True,
+  'PYSOURCE': True,
+  'PYZ': False,
+  'SPLASH': True,
+  'SYMLINK': False},
+ [('pyi-contents-directory _internal', '', 'OPTION'),
+  ('PYZ-00.pyz',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip UI-9\\build\\chiptimer\\PYZ-00.pyz',
+   'PYZ'),
+  ('struct',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\build\\chiptimer\\localpycs\\struct.pyc',
+   'PYMODULE'),
+  ('pyimod01_archive',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\build\\chiptimer\\localpycs\\pyimod01_archive.pyc',
+   'PYMODULE'),
+  ('pyimod02_importers',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\build\\chiptimer\\localpycs\\pyimod02_importers.pyc',
+   'PYMODULE'),
+  ('pyimod03_ctypes',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\build\\chiptimer\\localpycs\\pyimod03_ctypes.pyc',
+   'PYMODULE'),
+  ('pyimod04_pywin32',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\build\\chiptimer\\localpycs\\pyimod04_pywin32.pyc',
+   'PYMODULE'),
+  ('pyiboot01_bootstrap',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\venv_build\\Lib\\site-packages\\PyInstaller\\loader\\pyiboot01_bootstrap.py',
+   'PYSOURCE'),
+  ('pyi_rth_pyqt6',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\venv_build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_pyqt6.py',
+   'PYSOURCE'),
+  ('pyi_rth_pkgutil',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\venv_build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_pkgutil.py',
+   'PYSOURCE'),
+  ('pyi_rth_inspect',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\venv_build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_inspect.py',
+   'PYSOURCE'),
+  ('pyi_rth_multiprocessing',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\venv_build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_multiprocessing.py',
+   'PYSOURCE'),
+  ('pyi_rth_cryptography_openssl',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip '
+   'UI-9\\venv_build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks\\pyi_rth_cryptography_openssl.py',
+   'PYSOURCE'),
+  ('main',
+   'C:\\Users\\demit\\OneDrive\\Desktop\\ChipTimer\\New Chiptimer '
+   'versions\\Working Directory\\Chip UI-9\\app\\main.py',
+   'PYSOURCE')],
+ 'python312.dll',
+ True,
+ False,
+ False,
+ ['vcruntime140.dll',
+  'vcruntime140_1.dll',
+  'msvcp140.dll',
+  'python312.dll',
+  'Qt6Core.dll',
+  'Qt6Gui.dll',
+  'Qt6Widgets.dll',
+  'Qt6Network.dll',
+  'Qt6PrintSupport.dll'],
+ None,
+ None,
+ None)

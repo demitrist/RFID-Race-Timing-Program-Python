@@ -1,0 +1,1223 @@
+"""
+Race Setup page - Race details and timing configuration
+"""
+
+import logging
+from datetime import datetime, time
+from typing import Optional, List
+from PyQt6.QtWidgets import (
+    QWidget, QVBoxLayout, QHBoxLayout, QScrollArea, QLabel,
+    QLineEdit, QFrame, QGridLayout, QTableWidget, 
+    QTableWidgetItem, QPushButton, QStyle, QCheckBox, QSpinBox, QFormLayout,
+    QDialog, QDialogButtonBox, QMessageBox, QComboBox
+)
+from PyQt6.QtCore import Qt, QTime, pyqtSignal, QSize
+from PyQt6.QtGui import QIcon
+
+from ui.components.cards import ActionCard, BaseCard
+from ui.components.status_badge import StatusBadge
+from ui.dialogs.edit_race_dialog import EditRaceDialog
+from ui.components.empty_state import EmptyState
+from core.config import AppConfig
+from core.domain.models import Race, RaceOptions
+from core.services.race_service import RaceService, RaceValidationError
+
+
+logger = logging.getLogger(__name__)
+
+
+class RaceSetupPage(QWidget):
+    """
+    Race Setup page for configuring race details and timing
+    """
+    
+    # Signal emitted when a race is selected
+    selected_race_changed = pyqtSignal(str)
+    
+    # Signal emitted when race options are changed
+    race_options_changed = pyqtSignal(str, object)  # race_id, RaceOptions
+    
+    def __init__(self, race_service: RaceService, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setObjectName("race-setup-page")
+        self.race_service = race_service
+        self._races: List[Race] = []
+        self._selected_race: Optional[Race] = None
+        self._selected_race_id: Optional[str] = None
+        self._setup_ui()
+        self._connect_signals()
+        # Load existing races
+        self.refresh_data()
+    
+    def _setup_ui(self) -> None:
+        """Setup the race setup UI"""
+        # Main layout
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(24, 24, 24, 24)
+        main_layout.setSpacing(24)
+        
+        # Create scroll area
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll_area.setStyleSheet("QScrollArea { border: none; background-color: transparent; }")
+        
+        # Content widget
+        content_widget = QWidget()
+        content_layout = QVBoxLayout(content_widget)
+        content_layout.setSpacing(24)
+        
+        # Page title
+        title_label = QLabel("Race Setup")
+        title_label.setStyleSheet("""
+            QLabel {
+                font-size: 28px;
+                font-weight: bold;
+                color: #FFFFFF;
+                margin-bottom: 8px;
+            }
+        """)
+        content_layout.addWidget(title_label)
+        
+        # Form sections
+        race_details_card = self._create_race_details_card()
+        content_layout.addWidget(race_details_card)
+        
+        race_options_card = self._create_race_options_card()
+        content_layout.addWidget(race_options_card)
+        
+        actions_card = self._create_actions_card()
+        content_layout.addWidget(actions_card)
+        
+        # Created Races section
+        created_races_card = self._create_created_races_card()
+        content_layout.addWidget(created_races_card)
+        
+        # Add stretch
+        content_layout.addStretch()
+        
+        scroll_area.setWidget(content_widget)
+        main_layout.addWidget(scroll_area)
+    
+    def _create_race_details_card(self) -> BaseCard:
+        """Create race details configuration card"""
+        card = BaseCard("Race Details")
+        
+        # Form layout
+        form_layout = QGridLayout()
+        form_layout.setSpacing(16)
+        
+        # Race Name
+        form_layout.addWidget(QLabel("Race Name:"), 0, 0)
+        self.race_name_input = QLineEdit()
+        self.race_name_input.setPlaceholderText("Enter race name")
+        self._style_input(self.race_name_input)
+        form_layout.addWidget(self.race_name_input, 0, 1)
+        
+        card.add_layout(form_layout)
+        return card
+    
+    def _create_race_options_card(self) -> BaseCard:
+        """Create race options configuration card"""
+        card = BaseCard("Race Options")
+        card.setObjectName("raceOptionsCard")
+        
+        # Form layout
+        form_layout = QFormLayout()
+        form_layout.setSpacing(12)
+        form_layout.setContentsMargins(0, 0, 0, 0)
+        
+        # SMS Notifications
+        self.sms_checkbox = QCheckBox("Enable SMS Notifications")
+        self.sms_checkbox.setStyleSheet(f"""
+            QCheckBox {{
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                spacing: 8px;
+            }}
+            QCheckBox::indicator {{
+                width: 16px;
+                height: 16px;
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 3px;
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+            }}
+            QCheckBox::indicator:checked {{
+                background-color: {AppConfig.get_colors().PRIMARY_RED};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+                image: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIiIGhlaWdodD0iOSIgdmlld0JveD0iMCAwIDEyIDkiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik0xIDQuNUw0LjUgOEwxMSAxIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8L3N2Zz4K);
+            }}
+            QCheckBox::indicator:hover {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+        """)
+        self.sms_checkbox.toggled.connect(self._on_options_changed)
+        
+        sms_helper = QLabel("Send finish notifications via SMS (coming soon).")
+        sms_helper.setStyleSheet(f"""
+            QLabel {{
+                color: {AppConfig.get_colors().DARK_TEXT_SECONDARY};
+                font-size: 11px;
+                margin-left: 24px;
+                margin-top: -4px;
+                margin-bottom: 8px;
+            }}
+        """)
+        sms_helper.setWordWrap(True)
+        
+        # Laps
+        self.laps_checkbox = QCheckBox("Enable Laps")
+        self.laps_checkbox.setStyleSheet(f"""
+            QCheckBox {{
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                spacing: 8px;
+            }}
+            QCheckBox::indicator {{
+                width: 18px;
+                height: 18px;
+                border: 2px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 4px;
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+            }}
+            QCheckBox::indicator:hover {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+            QCheckBox::indicator:checked {{
+                background-color: {AppConfig.get_colors().PRIMARY_RED};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+        """)
+        self.laps_checkbox.toggled.connect(self._on_options_changed)
+        
+        # Lap Mode selection
+        lap_mode_layout = QHBoxLayout()
+        lap_mode_layout.setContentsMargins(24, 0, 0, 0)
+        lap_mode_layout.setSpacing(8)
+        
+        lap_mode_label = QLabel("Lap Mode:")
+        lap_mode_label.setStyleSheet(f"""
+            QLabel {{
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                font-weight: 500;
+            }}
+        """)
+        
+        self.lap_mode_combo = QComboBox()
+        self.lap_mode_combo.addItems(["Fixed Laps", "Unlimited Laps"])
+        self.lap_mode_combo.setFixedHeight(34)
+        self.lap_mode_combo.setStyleSheet(f"""
+            QComboBox {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                padding: 6px 8px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                min-width: 120px;
+            }}
+            QComboBox:focus {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+            QComboBox::drop-down {{
+                border: none;
+                width: 20px;
+            }}
+            QComboBox::down-arrow {{
+                image: none;
+                border-left: 4px solid transparent;
+                border-right: 4px solid transparent;
+                border-top: 4px solid {AppConfig.get_colors().DARK_TEXT};
+            }}
+        """)
+        self.lap_mode_combo.currentTextChanged.connect(self._on_lap_mode_changed)
+        
+        lap_mode_layout.addWidget(lap_mode_label)
+        lap_mode_layout.addWidget(self.lap_mode_combo)
+        lap_mode_layout.addStretch()
+        
+        # Initially disable lap mode controls
+        self.lap_mode_combo.setEnabled(False)
+        
+        # Number of Laps input
+        laps_input_layout = QHBoxLayout()
+        laps_input_layout.setContentsMargins(24, 0, 0, 0)
+        laps_input_layout.setSpacing(8)
+        
+        self.laps_label = QLabel("Number of Laps:")
+        self.laps_label.setStyleSheet(f"""
+            QLabel {{
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                font-weight: 500;
+            }}
+        """)
+        
+        self.laps_spinbox = QSpinBox()
+        self.laps_spinbox.setRange(1, 100)
+        self.laps_spinbox.setValue(1)
+        self.laps_spinbox.setFixedHeight(34)
+        self.laps_spinbox.setFixedWidth(80)
+        self.laps_spinbox.setStyleSheet(f"""
+            QSpinBox {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                padding: 6px 8px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+            }}
+            QSpinBox:focus {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+            QSpinBox::up-button, QSpinBox::down-button {{
+                border: none;
+                width: 20px;
+            }}
+            QSpinBox::up-button:hover, QSpinBox::down-button:hover {{
+                background-color: {AppConfig.get_colors().DARK_BORDER};
+            }}
+        """)
+        self.laps_spinbox.valueChanged.connect(self._on_options_changed)
+        
+        laps_input_layout.addWidget(self.laps_label)
+        laps_input_layout.addWidget(self.laps_spinbox)
+        laps_input_layout.addStretch()
+        
+        # Initially disable laps input
+        self.laps_spinbox.setEnabled(False)
+        self.laps_label.setEnabled(False)
+        
+        # Export split seconds
+        self.export_split_checkbox = QCheckBox("Export with split seconds")
+        self.export_split_checkbox.setStyleSheet(f"""
+            QCheckBox {{
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                spacing: 8px;
+            }}
+            QCheckBox::indicator {{
+                width: 16px;
+                height: 16px;
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 3px;
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+            }}
+            QCheckBox::indicator:checked {{
+                background-color: {AppConfig.get_colors().PRIMARY_RED};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+                image: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIiIGhlaWdodD0iOSIgdmlld0JveD0iMCAwIDEyIDkiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik0xIDQuNUw0LjUgOEwxMSAxIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8L3N2Zz4K);
+            }}
+            QCheckBox::indicator:hover {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+        """)
+        self.export_split_checkbox.toggled.connect(self._on_options_changed)
+        
+        export_helper = QLabel("Include split seconds in exported times (coming soon).")
+        export_helper.setStyleSheet(f"""
+            QLabel {{
+                color: {AppConfig.get_colors().DARK_TEXT_SECONDARY};
+                font-size: 11px;
+                margin-left: 24px;
+                margin-top: -4px;
+                margin-bottom: 8px;
+            }}
+        """)
+        export_helper.setWordWrap(True)
+        
+        # Waves
+        self.waves_checkbox = QCheckBox("Enable Waves")
+        self.waves_checkbox.setStyleSheet(f"""
+            QCheckBox {{
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                spacing: 8px;
+            }}
+            QCheckBox::indicator {{
+                width: 16px;
+                height: 16px;
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 3px;
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+            }}
+            QCheckBox::indicator:checked {{
+                background-color: {AppConfig.get_colors().PRIMARY_RED};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+                image: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIiIGhlaWdodD0iOSIgdmlld0JveD0iMCAwIDEyIDkiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik0xIDQuNUw0LjUgOEwxMSAxIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8L3N2Zz4K);
+            }}
+            QCheckBox::indicator:hover {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+        """)
+        self.waves_checkbox.toggled.connect(self._on_options_changed)
+        
+        waves_helper = QLabel("Configure multiple start waves for staggered starts (coming soon).")
+        waves_helper.setStyleSheet(f"""
+            QLabel {{
+                color: {AppConfig.get_colors().DARK_TEXT_SECONDARY};
+                font-size: 11px;
+                margin-left: 24px;
+                margin-top: -4px;
+                margin-bottom: 8px;
+            }}
+        """)
+        waves_helper.setWordWrap(True)
+        
+        # Add all widgets to form layout
+        form_layout.addRow(self.sms_checkbox)
+        form_layout.addRow(sms_helper)
+        form_layout.addRow(self.laps_checkbox)
+        form_layout.addRow(lap_mode_layout)
+        form_layout.addRow(laps_input_layout)
+        form_layout.addRow(self.export_split_checkbox)
+        form_layout.addRow(export_helper)
+        form_layout.addRow(self.waves_checkbox)
+        form_layout.addRow(waves_helper)
+        
+        card.add_layout(form_layout)
+        
+        # Waves editor disabled for now
+        # self.waves_editor = self._create_waves_editor()
+        # card.add_widget(self.waves_editor)
+        # self.waves_editor.hide()  # Initially hidden
+        
+        # Style the card
+        card.setStyleSheet(f"""
+            BaseCard#raceOptionsCard {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 10px;
+            }}
+        """)
+        
+        return card
+    
+    def _create_waves_editor(self) -> BaseCard:
+        """Create waves editor section"""
+        card = BaseCard("Waves Configuration")
+        card.setObjectName("wavesEditorCard")
+        
+        # Main layout for waves editor
+        editor_layout = QVBoxLayout()
+        editor_layout.setSpacing(16)
+        
+        # Waves table
+        self.waves_table = QTableWidget()
+        self.waves_table.setColumnCount(4)
+        self.waves_table.setHorizontalHeaderLabels(["Wave Name", "Offset (mm:ss)", "Participants", "Status"])
+        self.waves_table.setStyleSheet(f"""
+            QTableWidget {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                gridline-color: {AppConfig.get_colors().DARK_BORDER};
+                selection-background-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+            QTableWidget::item {{
+                padding: 8px;
+                border-bottom: 1px solid {AppConfig.get_colors().DARK_BORDER};
+            }}
+            QTableWidget::item:selected {{
+                background-color: {AppConfig.get_colors().PRIMARY_RED};
+                color: {AppConfig.get_colors().WHITE};
+            }}
+            QHeaderView::section {{
+                background-color: {AppConfig.get_colors().DARK_BG};
+                border: none;
+                border-bottom: 2px solid {AppConfig.get_colors().DARK_BORDER};
+                padding: 8px;
+                font-weight: bold;
+                color: {AppConfig.get_colors().DARK_TEXT};
+            }}
+        """)
+        
+        # Set column widths
+        self.waves_table.setColumnWidth(0, 150)  # Wave Name
+        self.waves_table.setColumnWidth(1, 120)  # Offset
+        self.waves_table.setColumnWidth(2, 100)  # Participants
+        self.waves_table.setColumnWidth(3, 100)  # Status
+        
+        # Actions row
+        actions_layout = QHBoxLayout()
+        actions_layout.setSpacing(8)
+        
+        self.add_wave_button = QPushButton("Add Wave")
+        self.add_wave_button.setFixedHeight(32)
+        self.add_wave_button.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                padding: 6px 12px;
+            }}
+            QPushButton:hover {{
+                background-color: {AppConfig.get_colors().DARK_BORDER};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+        """)
+        self.add_wave_button.clicked.connect(self._on_add_wave)
+        actions_layout.addWidget(self.add_wave_button)
+        
+        self.remove_wave_button = QPushButton("Remove")
+        self.remove_wave_button.setFixedHeight(32)
+        self.remove_wave_button.setEnabled(False)  # Disabled initially
+        self.remove_wave_button.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                padding: 6px 12px;
+            }}
+            QPushButton:hover {{
+                background-color: {AppConfig.get_colors().DARK_BORDER};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+            QPushButton:disabled {{
+                background-color: {AppConfig.get_colors().DARK_BG};
+                color: {AppConfig.get_colors().DARK_TEXT_SECONDARY};
+                border-color: {AppConfig.get_colors().DARK_BORDER};
+            }}
+        """)
+        self.remove_wave_button.clicked.connect(self._on_remove_wave)
+        actions_layout.addWidget(self.remove_wave_button)
+        
+        actions_layout.addStretch()
+        
+        editor_layout.addWidget(self.waves_table)
+        editor_layout.addLayout(actions_layout)
+        
+        card.add_layout(editor_layout)
+        
+        return card
+    
+    def _create_add_wave_dialog(self) -> QDialog:
+        """Create Add Wave dialog"""
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Add Wave")
+        dialog.setFixedSize(400, 200)
+        dialog.setStyleSheet(f"""
+            QDialog {{
+                background-color: {AppConfig.get_colors().DARK_BG};
+                color: {AppConfig.get_colors().DARK_TEXT};
+            }}
+        """)
+        
+        layout = QVBoxLayout(dialog)
+        layout.setSpacing(16)
+        layout.setContentsMargins(24, 24, 24, 24)
+        
+        # Wave Name
+        name_label = QLabel("Wave Name:")
+        name_label.setStyleSheet(f"""
+            QLabel {{
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                font-weight: bold;
+            }}
+        """)
+        layout.addWidget(name_label)
+        
+        name_input = QLineEdit()
+        name_input.setPlaceholderText("e.g. Wave 1")
+        name_input.setFixedHeight(34)
+        name_input.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                padding: 6px 12px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+            }}
+            QLineEdit:focus {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+        """)
+        layout.addWidget(name_input)
+        
+        # Start Offset
+        offset_label = QLabel("Start Offset:")
+        offset_label.setStyleSheet(f"""
+            QLabel {{
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                font-weight: bold;
+            }}
+        """)
+        layout.addWidget(offset_label)
+        
+        offset_layout = QHBoxLayout()
+        offset_layout.setSpacing(8)
+        
+        minutes_spin = QSpinBox()
+        minutes_spin.setRange(0, 59)
+        minutes_spin.setValue(0)
+        minutes_spin.setSuffix(" min")
+        minutes_spin.setFixedHeight(34)
+        minutes_spin.setFixedWidth(100)
+        minutes_spin.setStyleSheet(f"""
+            QSpinBox {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                padding: 6px 8px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+            }}
+            QSpinBox:focus {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+        """)
+        
+        seconds_spin = QSpinBox()
+        seconds_spin.setRange(0, 59)
+        seconds_spin.setValue(0)
+        seconds_spin.setSuffix(" sec")
+        seconds_spin.setFixedHeight(34)
+        seconds_spin.setFixedWidth(100)
+        seconds_spin.setStyleSheet(f"""
+            QSpinBox {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                padding: 6px 8px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+            }}
+            QSpinBox:focus {{
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+        """)
+        
+        offset_layout.addWidget(minutes_spin)
+        offset_layout.addWidget(seconds_spin)
+        offset_layout.addStretch()
+        layout.addLayout(offset_layout)
+        
+        # Dialog buttons
+        button_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Cancel | QDialogButtonBox.StandardButton.Ok
+        )
+        button_box.setStyleSheet(f"""
+            QDialogButtonBox {{
+                background-color: transparent;
+            }}
+            QPushButton {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 6px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                padding: 6px 16px;
+                min-width: 80px;
+            }}
+            QPushButton:hover {{
+                background-color: {AppConfig.get_colors().DARK_BORDER};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+            QPushButton:default {{
+                background-color: {AppConfig.get_colors().PRIMARY_RED};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+                color: {AppConfig.get_colors().WHITE};
+                font-weight: bold;
+            }}
+        """)
+        layout.addWidget(button_box)
+        
+        # Store references for later access
+        dialog.name_input = name_input
+        dialog.minutes_spin = minutes_spin
+        dialog.seconds_spin = seconds_spin
+        
+        return dialog
+    
+    def _create_actions_card(self) -> ActionCard:
+        """Create actions card"""
+        actions = ["Create Race", "Edit Race", "Delete Race"]
+        card = ActionCard("Race Actions", actions)
+        card.action_triggered.connect(self._on_action_triggered)
+        return card
+    def _style_input(self, widget) -> None:
+        """Apply consistent styling to input widgets"""
+        widget.setStyleSheet("""
+            QLineEdit {
+                background-color: #3E3E42;
+                border: 1px solid #3E3E42;
+                border-radius: 4px;
+                padding: 8px 12px;
+                color: #FFFFFF;
+                font-size: 13px;
+                min-height: 20px;
+            }
+            QLineEdit:focus {
+                border-color: #E50000;
+            }
+        """)
+    
+    def _connect_signals(self) -> None:
+        """Connect signals"""
+        # Input change signals (for validation, etc.)
+        self.race_name_input.textChanged.connect(self._on_form_changed)
+        
+        # Enter key signal for race creation
+        self.race_name_input.returnPressed.connect(self._on_race_name_enter_pressed)
+        
+        # Table selection signal
+        self.races_table.itemSelectionChanged.connect(self._on_race_selection_changed)
+        
+        # Refresh signal
+        self.refresh_button.clicked.connect(self._on_refresh_clicked)
+        
+        # Race service signal
+        self.race_service.races_changed.connect(self.refresh_data)
+    
+    def _on_form_changed(self) -> None:
+        """Handle form changes"""
+        # Placeholder for form validation logic
+        pass
+    
+    def _on_race_name_enter_pressed(self) -> None:
+        """Handle Enter key press in race name input field"""
+        try:
+            # Get form data
+            name = self.race_name_input.text().strip()
+            
+            # Validate race name
+            if not name:
+                self._show_error_message("Please enter a race name.")
+                return
+            
+            # Check for duplicate race names
+            existing_race = self.race_service.get_race_by_name(name)
+            if existing_race:
+                self._show_error_message(f"Race '{name}' already exists. Please choose a different name.")
+                return
+            
+            # Use default start time (9:00 AM)
+            start_time = QTime(9, 0)
+            
+            # Convert QTime to datetime
+            now = datetime.now()
+            start_datetime = now.replace(
+                hour=start_time.hour(),
+                minute=start_time.minute(),
+                second=start_time.second(),
+                microsecond=0
+            )
+            
+            # Get options
+            lap_mode = "fixed" if self.lap_mode_combo.currentText() == "Fixed Laps" else "unlimited"
+            options = RaceOptions(
+                sms_enabled=self.sms_checkbox.isChecked(),
+                laps_enabled=self.laps_checkbox.isChecked(),
+                lap_mode=lap_mode,
+                lap_count=self.laps_spinbox.value() if self.laps_checkbox.isChecked() and lap_mode == "fixed" else 1,
+                export_split_seconds=self.export_split_checkbox.isChecked(),
+                waves_enabled=self.waves_checkbox.isChecked(),\n                elapsed_time_between_laps=self.elapsed_time_between_laps.isChecked()
+            )
+            
+            # Create race
+            race = self.race_service.create_race(name, start_datetime, options)
+            
+            # Refresh display
+            self.refresh_data()
+            
+            # Clear form and set focus back to race name input for convenience
+            self._clear_form()
+            self.race_name_input.setFocus()
+            
+            logger.info(f"Race created via Enter key: {race.name}")
+            
+        except RaceValidationError as e:
+            self._show_error_message(str(e))
+        except Exception as e:
+            logger.error(f"Failed to create race via Enter key: {e}")
+            self._show_error_message("Failed to create race. Please try again.")
+    
+    def _on_action_triggered(self, action: str) -> None:
+        """Handle action button clicks"""
+        logger.info(f"Race setup action triggered: {action}")
+        
+        if action == "Create Race":
+            self._on_create_clicked()
+        elif action == "Edit Race":
+            self._on_edit_clicked()
+        elif action == "Delete Race":
+            self._on_delete_clicked()
+    
+        
+    def _on_options_changed(self) -> None:
+        """Handle race options changes"""
+        # Handle laps toggle
+        laps_enabled = self.laps_checkbox.isChecked()
+        self.laps_spinbox.setEnabled(laps_enabled)
+        self.lap_mode_combo.setEnabled(laps_enabled)
+        
+        # Handle lap mode change
+        if laps_enabled:
+            lap_mode = self.lap_mode_combo.currentText()
+            is_fixed_laps = lap_mode == "Fixed Laps"
+            self.laps_spinbox.setEnabled(is_fixed_laps)
+            self.laps_label.setEnabled(is_fixed_laps)
+        else:
+            self.laps_spinbox.setEnabled(False)
+            self.lap_mode_combo.setEnabled(False)
+        
+        # If we have a selected race, update its options and emit signal
+        if self._selected_race_id:
+            try:
+                # Get current race and update its options
+                race = self.race_service.get_race(self._selected_race_id)
+                if race:
+                    # Create updated options
+                    lap_mode = "fixed" if self.lap_mode_combo.currentText() == "Fixed Laps" else "unlimited"
+                    updated_options = RaceOptions(
+                        sms_enabled=self.sms_checkbox.isChecked(),
+                        laps_enabled=self.laps_checkbox.isChecked(),
+                        lap_mode=lap_mode,
+                        lap_count=self.laps_spinbox.value() if self.laps_checkbox.isChecked() and lap_mode == "fixed" else 1,
+                        export_split_seconds=self.export_split_checkbox.isChecked(),
+                        waves_enabled=self.waves_checkbox.isChecked(),\n                elapsed_time_between_laps=self.elapsed_time_between_laps.isChecked()
+                    )
+                    
+                    # Update race with new options
+                    race.options = updated_options
+                    self.race_service.update_race(race)
+                    
+                    # Emit signal for other services to update
+                    self.race_options_changed.emit(self._selected_race_id, updated_options)
+                    
+                    logger.info(f"Race options updated for race {race.name}: laps_enabled={updated_options.laps_enabled}, lap_mode={updated_options.lap_mode}")
+                
+            except Exception as e:
+                logger.error(f"Failed to update race options: {e}")
+        
+        logger.debug("Race options UI updated")
+    
+    def _on_lap_mode_changed(self, text: str) -> None:
+        """Handle lap mode change"""
+        if self.laps_checkbox.isChecked():
+            is_fixed_laps = text == "Fixed Laps"
+            self.laps_spinbox.setEnabled(is_fixed_laps)
+            self.laps_label.setEnabled(is_fixed_laps)
+        
+        # Trigger options changed to update race
+        self._on_options_changed()
+    
+    
+    def _create_created_races_card(self) -> BaseCard:
+        """Create created races display card"""
+        card = BaseCard("Created Races")
+        
+        # Main layout for the card
+        card_layout = QVBoxLayout()
+        card_layout.setSpacing(16)
+        
+        # Header with controls
+        header_layout = QHBoxLayout()
+        header_layout.setContentsMargins(0, 0, 0, 0)
+        
+        # Title (handled by BaseCard, so we just add controls on the right)
+        header_layout.addStretch()
+        
+        # Refresh button with icon and text
+        self.refresh_button = QPushButton(" Refresh")
+        self.refresh_button.setObjectName("createdRacesRefreshButton")
+        self.refresh_button.setFixedHeight(34)
+        self.refresh_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.refresh_button.setToolTip("Refresh races list")
+        
+        # Add standard refresh icon from QStyle
+        refresh_icon = self.refresh_button.style().standardIcon(QStyle.StandardPixmap.SP_BrowserReload)
+        self.refresh_button.setIcon(refresh_icon)
+        self.refresh_button.setIconSize(QSize(16, 16))
+        
+        # Modern refresh button styling with proper spacing
+        self.refresh_button.setStyleSheet(f"""
+            QPushButton#createdRacesRefreshButton {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 8px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-size: 13px;
+                font-weight: normal;
+                padding: 6px 12px;
+                padding-left: 8px;  /* Extra padding for icon */
+                min-width: 80px;
+                max-width: 120px;
+            }}
+            QPushButton#createdRacesRefreshButton:hover {{
+                background-color: {AppConfig.get_colors().DARK_BORDER};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+                color: {AppConfig.get_colors().WHITE};
+            }}
+            QPushButton#createdRacesRefreshButton:pressed {{
+                background-color: {AppConfig.get_colors().DARK_BG};
+                border-color: {AppConfig.get_colors().PRIMARY_RED};
+                color: {AppConfig.get_colors().WHITE};
+            }}
+        """)
+        header_layout.addWidget(self.refresh_button)
+        
+        card_layout.addLayout(header_layout)
+        
+        # Races table
+        self.races_table = QTableWidget()
+        self.races_table.setColumnCount(5)
+        self.races_table.setHorizontalHeaderLabels(["Race Name", "Start Time", "Status", "Last Updated", "Actions"])
+        
+        # Table styling
+        self.races_table.setStyleSheet(f"""
+            QTableWidget {{
+                background-color: {AppConfig.get_colors().DARK_SURFACE};
+                border: 1px solid {AppConfig.get_colors().DARK_BORDER};
+                border-radius: 4px;
+                gridline-color: {AppConfig.get_colors().DARK_BORDER};
+                selection-background-color: {AppConfig.get_colors().PRIMARY_RED};
+                selection-color: {AppConfig.get_colors().WHITE};
+                alternate-background-color: {AppConfig.get_colors().DARK_BG};
+            }}
+            QTableWidget::item {{
+                padding: 8px;
+                border-bottom: 1px solid {AppConfig.get_colors().DARK_BORDER};
+            }}
+            QTableWidget::item:selected {{
+                background-color: {AppConfig.get_colors().PRIMARY_RED};
+            }}
+            QTableWidget::item:hover {{
+                background-color: {AppConfig.get_colors().DARK_BORDER};
+            }}
+            QHeaderView::section {{
+                background-color: {AppConfig.get_colors().DARK_BG};
+                border: none;
+                border-bottom: 2px solid {AppConfig.get_colors().PRIMARY_RED};
+                padding: 8px;
+                color: {AppConfig.get_colors().DARK_TEXT};
+                font-weight: bold;
+                font-size: 12px;
+            }}
+        """)
+        
+        # Table properties
+        self.races_table.setAlternatingRowColors(True)
+        self.races_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.races_table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self.races_table.horizontalHeader().setStretchLastSection(True)
+        self.races_table.verticalHeader().setVisible(False)
+        self.races_table.setShowGrid(False)
+        
+        # Column widths
+        self.races_table.setColumnWidth(0, 200)  # Race Name
+        self.races_table.setColumnWidth(1, 120)  # Start Time
+        self.races_table.setColumnWidth(2, 100)  # Status
+        
+        card_layout.addWidget(self.races_table)
+        
+        # Empty state widget
+        self.empty_state = EmptyState(
+            icon_text="🏁",
+            title="No races created yet",
+            message="Create a race to see it listed here."
+        )
+        self.empty_state.hide()  # Initially hidden
+        
+        card_layout.addWidget(self.empty_state)
+        
+        card.add_layout(card_layout)
+        return card
+    
+    def set_races(self, races: List[Race]) -> None:
+        """Update the races list and refresh the display"""
+        self._races = races
+        self._refresh_races_display()
+    
+    def _refresh_races_display(self) -> None:
+        """Refresh the races table display"""
+        if not self._races:
+            # Show empty state
+            self.races_table.hide()
+            self.empty_state.show()
+            return
+        
+        # Show table, hide empty state
+        self.races_table.show()
+        self.empty_state.hide()
+        
+        # Update table (no filtering)
+        self.races_table.setRowCount(len(self._races))
+        
+        for row, race in enumerate(self._races):
+            # Race Name
+            name_item = QTableWidgetItem(race.name)
+            name_item.setData(Qt.ItemDataRole.UserRole, race.id)
+            self.races_table.setItem(row, 0, name_item)
+            
+            # Start Time
+            time_item = QTableWidgetItem(race.start_time)
+            time_item.setData(Qt.ItemDataRole.UserRole, race.id)
+            self.races_table.setItem(row, 1, time_item)
+            
+            # Status (using StatusBadge)
+            status_badge = StatusBadge(race.status)
+            self.races_table.setCellWidget(row, 2, status_badge)
+            
+            # Last Updated
+            updated_item = QTableWidgetItem(race.updated_at)
+            updated_item.setData(Qt.ItemDataRole.UserRole, race.id)
+            self.races_table.setItem(row, 3, updated_item)
+            
+            # Actions (Edit button)
+            edit_button = QPushButton("Edit")
+            edit_button.setProperty("race_id", race.id)
+            edit_button.clicked.connect(lambda checked, rid=race.id: self._on_edit_race_clicked(rid))
+            edit_button.setStyleSheet("""
+                QPushButton {
+                    background-color: #4CAF50;
+                    color: white;
+                    border: none;
+                    padding: 4px 8px;
+                    border-radius: 3px;
+                    font-size: 11px;
+                }
+                QPushButton:hover {
+                    background-color: #45a049;
+                }
+            """)
+            self.races_table.setCellWidget(row, 4, edit_button)
+    
+    def _on_edit_race_clicked(self, race_id: str) -> None:
+        """Handle Edit button click for a specific race"""
+        try:
+            logger.info(f"Opening edit dialog for race: {race_id}")
+            
+            # Open edit dialog
+            dialog = EditRaceDialog(self.race_service, race_id, self)
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                # Dialog already called race_service.update_race and emitted signals
+                # The races_changed signal will trigger refresh_data() automatically
+                logger.info(f"Race edit dialog accepted for: {race_id}")
+            else:
+                logger.info(f"Race edit dialog cancelled for: {race_id}")
+                
+        except Exception as e:
+            logger.error(f"Failed to open edit dialog: {e}")
+            self._show_error_message(f"Failed to open edit dialog: {e}")
+    
+    def _get_selected_race_id(self) -> Optional[str]:
+        """Get the ID of the currently selected race"""
+        current_row = self.races_table.currentRow()
+        if current_row >= 0:
+            item = self.races_table.item(current_row, 0)
+            if item:
+                return item.data(Qt.ItemDataRole.UserRole)
+        return None
+    
+    def _on_create_clicked(self) -> None:
+        """Handle Create Race button click"""
+        try:
+            # Get form data
+            name = self.race_name_input.text().strip()
+            # Use default start time (9:00 AM)
+            start_time = QTime(9, 0)
+            
+            # Convert QTime to datetime
+            now = datetime.now()
+            start_datetime = now.replace(
+                hour=start_time.hour(),
+                minute=start_time.minute(),
+                second=start_time.second(),
+                microsecond=0
+            )
+            
+            # Get options
+            lap_mode = "fixed" if self.lap_mode_combo.currentText() == "Fixed Laps" else "unlimited"
+            options = RaceOptions(
+                sms_enabled=self.sms_checkbox.isChecked(),
+                laps_enabled=self.laps_checkbox.isChecked(),
+                lap_mode=lap_mode,
+                lap_count=self.laps_spinbox.value() if self.laps_checkbox.isChecked() and lap_mode == "fixed" else 1,
+                export_split_seconds=self.export_split_checkbox.isChecked(),
+                waves_enabled=self.waves_checkbox.isChecked(),\n                elapsed_time_between_laps=self.elapsed_time_between_laps.isChecked()
+            )
+            
+            # Create race
+            race = self.race_service.create_race(name, start_datetime, options)
+            
+            # Refresh display
+            self.refresh_data()
+            
+            # Clear form
+            self._clear_form()
+            
+            logger.info(f"Race created successfully: {race.name}")
+            
+        except RaceValidationError as e:
+            self._show_error_message(str(e))
+        except Exception as e:
+            logger.error(f"Failed to create race: {e}")
+            self._show_error_message("Failed to create race. Please try again.")
+    
+    def _on_edit_clicked(self) -> None:
+        """Handle Edit Race button click"""
+        race_id = self._get_selected_race_id()
+        if not race_id:
+            self._show_error_message("Please select a race to edit.")
+            return
+        
+        # Use the new edit dialog approach
+        self._on_edit_race_clicked(race_id)
+    
+    def _on_delete_clicked(self) -> None:
+        """Handle Delete Race button click"""
+        race_id = self._get_selected_race_id()
+        if not race_id:
+            self._show_error_message("Please select a race to delete.")
+            return
+        
+        # Confirm deletion
+        reply = QMessageBox.question(
+            self,
+            "Delete Race",
+            "Are you sure you want to delete this race? This action cannot be undone.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No
+        )
+        
+        if reply == QMessageBox.StandardButton.Yes:
+            try:
+                deleted = self.race_service.delete_race(race_id)
+                if deleted:
+                    self.refresh_data()
+                    self._clear_form()
+                    logger.info(f"Race deleted successfully: {race_id}")
+                else:
+                    self._show_error_message("Race not found.")
+            except Exception as e:
+                logger.error(f"Failed to delete race: {e}")
+                self._show_error_message("Failed to delete race. Please try again.")
+    
+    def _on_race_selection_changed(self) -> None:
+        """Handle race selection change"""
+        race_id = self._get_selected_race_id()
+        if race_id:
+            # Load race data into form
+            race = self.race_service.get_race(race_id)
+            if race:
+                self._load_race_to_form(race)
+                self._selected_race = race
+                self._selected_race_id = race_id
+                
+                logger.info(f"Race selected for editing: {race.name}")
+                self.selected_race_changed.emit(race_id)
+        else:
+            self._clear_form()
+            self._selected_race = None
+            self._selected_race_id = None
+    
+    def _load_race_to_form(self, race: Race) -> None:
+        """Load race data into form fields"""
+        # Basic info
+        self.race_name_input.setText(race.name)
+        
+        # Note: Start time is now fixed at 9:00 AM by default
+        
+        # Options
+        self.sms_checkbox.setChecked(race.options.sms_enabled)
+        self.laps_checkbox.setChecked(race.options.laps_enabled)\n        self.elapsed_time_between_laps.setChecked(race.options.elapsed_time_between_laps)
+        
+        # Set lap mode
+        lap_mode_text = "Fixed Laps" if race.options.lap_mode == "fixed" else "Unlimited Laps"
+        self.lap_mode_combo.setCurrentText(lap_mode_text)
+        
+        self.laps_spinbox.setValue(race.options.lap_count)
+        self.laps_spinbox.setEnabled(race.options.laps_enabled and race.options.lap_mode == "fixed")
+        self.lap_mode_combo.setEnabled(race.options.laps_enabled)
+        self.export_split_checkbox.setChecked(race.options.export_split_seconds)
+        self.waves_checkbox.setChecked(race.options.waves_enabled)
+    
+    def _clear_form(self) -> None:
+        """Clear all form fields"""
+        self.race_name_input.clear()
+        
+        # Note: Start time is now fixed at 9:00 AM by default
+        
+        # Options
+        self.sms_checkbox.setChecked(False)
+        self.laps_checkbox.setChecked(False)\n        self.elapsed_time_between_laps.setChecked(False)
+        self.lap_mode_combo.setCurrentText("Fixed Laps")
+        self.laps_spinbox.setValue(1)
+        self.laps_spinbox.setEnabled(False)
+        self.lap_mode_combo.setEnabled(False)
+        self.export_split_checkbox.setChecked(False)
+        self.waves_checkbox.setChecked(False)
+        
+        # Clear selection
+        self.races_table.clearSelection()
+        self._selected_race = None
+        self._selected_race_id = None
+    
+    def _show_error_message(self, message: str) -> None:
+        """Show error message to user"""
+        msg_box = QMessageBox()
+        msg_box.setIcon(QMessageBox.Icon.Warning)
+        msg_box.setWindowTitle("ChipTimer")
+        msg_box.setText(message)
+        msg_box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        msg_box.exec()
+    
+    def refresh_data(self) -> None:
+        """Refresh races data from service"""
+        try:
+            # Store current selection to preserve it
+            current_selection_id = self._selected_race_id
+            
+            self._races = self.race_service.list_races()
+            self._refresh_races_display()
+            
+            # Restore selection if it still exists
+            if current_selection_id:
+                for i, race in enumerate(self._races):
+                    if race.id == current_selection_id:
+                        self.races_table.selectRow(i)
+                        self._selected_race_id = current_selection_id
+                        self._selected_race = race
+                        break
+            
+            logger.info(f"Refreshed races data: {len(self._races)} races")
+        except Exception as e:
+            logger.error(f"Failed to refresh races data: {e}")
+    
+    def _refresh_races_display(self) -> None:
+        """Refresh the races table display"""
+        self.races_table.setRowCount(len(self._races))
+        
+        for row, race in enumerate(self._races):
+            # Race Name
+            name_item = QTableWidgetItem(race.name)
+            name_item.setData(Qt.ItemDataRole.UserRole, race.id)
+            self.races_table.setItem(row, 0, name_item)
+            
+            # Start Time
+            start_time_text = race.start_time.strftime("%H:%M") if race.start_time else ""
+            start_time_item = QTableWidgetItem(start_time_text)
+            self.races_table.setItem(row, 1, start_time_item)
+            
+            # Status (placeholder for now)
+            status_item = QTableWidgetItem("Setup")
+            self.races_table.setItem(row, 2, status_item)
+            
+            # Last Updated
+            updated_text = race.updated_at.strftime("%Y-%m-%d %H:%M") if race.updated_at else ""
+            updated_item = QTableWidgetItem(updated_text)
+            self.races_table.setItem(row, 3, updated_item)
+    
+    def _on_refresh_clicked(self) -> None:
+        """Handle refresh button click"""
+        logger.info("Race setup refresh requested")
+        self.refresh_data()

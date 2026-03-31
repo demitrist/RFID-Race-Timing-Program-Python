@@ -1,0 +1,124 @@
+2026-03-26 15:06:37,862 [INFO] __main__: Initialized builder for: C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9
+2026-03-26 15:06:37,862 [INFO] __main__: App directory: C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\app
+2026-03-26 15:06:37,862 [INFO] __main__: Spec file: C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\chiptimer.spec
+2026-03-26 15:06:37,866 [INFO] __main__: ============================================================
+2026-03-26 15:06:37,867 [INFO] __main__: PHASE 1: FULL PROJECT SCAN
+2026-03-26 15:06:37,867 [INFO] __main__: ============================================================
+2026-03-26 15:06:37,944 [ERROR] __main__: Traceback (most recent call last):
+  File "C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\build_production.py", line 655, in build_all
+    analysis = self.phase1_full_project_scan()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\build_production.py", line 110, in phase1_full_project_scan
+    main_content = main_py.read_text()
+                   ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\demit\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1028, in read_text
+    return f.read()
+           ^^^^^^^^
+  File "C:\Users\demit\AppData\Local\Programs\Python\Python312\Lib\encodings\cp1252.py", line 23, in decode
+    return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeDecodeError: 'charmap' codec can't decode byte 0x90 in position 16399: character maps to <undefined>
+
+2026-03-27 00:01:28,363 [INFO] ============================================================
+2026-03-27 00:01:28,363 [INFO] ChipTimer Production EXE Builder
+2026-03-27 00:01:28,363 [INFO] ============================================================
+2026-03-27 00:01:28,364 [INFO] ✓ Python 3.12
+2026-03-27 00:01:28,577 [INFO] ✓ PyInstaller 6.9.0
+2026-03-27 00:01:28,578 [INFO] ✓ app\main.py
+2026-03-27 00:01:28,578 [INFO] ✓ app\ui\theme.qss
+2026-03-27 00:01:28,578 [INFO] ✓ app\core\services\oauth_client.json
+2026-03-27 00:01:28,579 [INFO] ✓ assets\chiptimer.ico
+2026-03-27 00:01:28,579 [INFO] ✓ assets\chiptimer_logo.png
+2026-03-27 00:01:28,579 [INFO] ✓ chiptimer.spec
+2026-03-27 00:01:28,581 [INFO] ✓ certifi 2026.02.25
+2026-03-27 00:01:28,581 [INFO] 🧹 Removing C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\dist
+2026-03-27 00:01:28,814 [INFO] 🧹 Removing C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\build
+2026-03-27 00:01:28,820 [INFO] ✓ Build directories cleaned
+2026-03-27 00:01:28,820 [INFO] 🔨 C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\venv_build\Scripts\python.exe -m PyInstaller --noconfirm --clean C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\chiptimer.spec
+2026-03-27 00:02:31,072 [INFO] ✓ PyInstaller completed successfully
+2026-03-27 00:02:31,072 [INFO] ✓ ChipTimer.exe — 6.2 MB
+2026-03-27 00:02:31,073 [WARNING] ⚠ Not found: assets\chiptimer.ico
+2026-03-27 00:02:31,073 [WARNING] ⚠ Not found: assets\chiptimer_logo.png
+2026-03-27 00:02:31,074 [WARNING] ⚠ Not found: assets\logo.png
+2026-03-27 00:02:31,074 [INFO] ✓ _internal
+2026-03-27 00:02:31,177 [INFO] ✓ Total bundle size: 196 MB
+2026-03-27 00:02:31,178 [INFO] 
+2026-03-27 00:02:31,179 [INFO] ============================================================
+2026-03-27 00:02:31,179 [INFO] 🎉 BUILD COMPLETE
+2026-03-27 00:02:31,179 [INFO] ============================================================
+2026-03-27 00:02:31,179 [INFO] 📦 Distribution: C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\dist\ChipTimer
+2026-03-27 00:02:31,179 [INFO] 
+2026-03-27 00:02:31,180 [INFO] DEPLOYMENT:
+2026-03-27 00:02:31,180 [INFO]   Copy the entire 'dist/ChipTimer/' folder to the target machine.
+2026-03-27 00:02:31,180 [INFO]   Run ChipTimer.exe — no Python or installer required.
+2026-03-27 00:02:31,180 [INFO] 
+2026-03-27 00:02:31,180 [INFO] USER DATA (auto-created on first run):
+2026-03-27 00:02:31,180 [INFO]   %LOCALAPPDATA%\ChipTimer\session.sqlite  — active session DB
+2026-03-27 00:02:31,181 [INFO]   %LOCALAPPDATA%\ChipTimer\sessions\      — saved sessions
+2026-03-27 00:02:31,181 [INFO]   %LOCALAPPDATA%\ChipTimer\backups\       — auto Excel backups
+2026-03-27 00:02:31,181 [INFO]   %LOCALAPPDATA%\ChipTimer\logs\          — crash logs
+2026-03-27 00:02:31,181 [INFO]   %APPDATA%\ChipTimer\tokens\            — Google OAuth tokens
+2026-03-27 00:02:31,181 [INFO] 
+2026-03-27 00:02:31,181 [INFO] FIRST RUN CHECKLIST:
+2026-03-27 00:02:31,181 [INFO]   ✓ Session Picker appears immediately (< 3 seconds)
+2026-03-27 00:02:31,182 [INFO]   ✓ Create a new session and open the app
+2026-03-27 00:02:31,182 [INFO]   ✓ Verify Google Sheets login in Settings
+2026-03-27 00:02:31,182 [INFO]   ✓ Add a reader in Devices / Readers and scan a chip
+2026-03-27 00:08:15,187 [INFO] ============================================================
+2026-03-27 00:08:15,187 [INFO] ChipTimer Production EXE Builder
+2026-03-27 00:08:15,188 [INFO] ============================================================
+2026-03-27 00:08:15,188 [INFO] ✓ Python 3.12
+2026-03-27 00:08:15,344 [INFO] ✓ PyInstaller 6.9.0
+2026-03-27 00:08:15,344 [INFO] ✓ app\main.py
+2026-03-27 00:08:15,345 [INFO] ✓ app\ui\theme.qss
+2026-03-27 00:08:15,345 [INFO] ✓ app\core\services\oauth_client.json
+2026-03-27 00:08:15,345 [INFO] ✓ assets\chiptimer.ico
+2026-03-27 00:08:15,346 [INFO] ✓ assets\chiptimer_logo.png
+2026-03-27 00:08:15,347 [INFO] ✓ chiptimer.spec
+2026-03-27 00:08:15,347 [INFO] ✓ certifi 2026.02.25
+2026-03-27 00:08:15,349 [INFO] 🧹 Removing C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\dist
+2026-03-30 11:44:28,497 [INFO] ============================================================
+2026-03-30 11:44:28,497 [INFO] ChipTimer Production EXE Builder
+2026-03-30 11:44:28,498 [INFO] ============================================================
+2026-03-30 11:44:28,498 [INFO] ✓ Python 3.12
+2026-03-30 11:44:28,745 [INFO] ✓ PyInstaller 6.9.0
+2026-03-30 11:44:28,746 [INFO] ✓ app\main.py
+2026-03-30 11:44:28,747 [INFO] ✓ app\ui\theme.qss
+2026-03-30 11:44:28,747 [INFO] ✓ app\core\services\oauth_client.json
+2026-03-30 11:44:28,748 [INFO] ✓ assets\chiptimer.ico
+2026-03-30 11:44:28,748 [INFO] ✓ assets\chiptimer_logo.png
+2026-03-30 11:44:28,749 [INFO] ✓ chiptimer.spec
+2026-03-30 11:44:28,751 [INFO] ✓ certifi 2026.02.25
+2026-03-30 11:44:28,752 [INFO] 🧹 Removing C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\dist
+2026-03-30 11:44:29,695 [INFO] 🧹 Removing C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\build
+2026-03-30 11:44:29,702 [INFO] ✓ Build directories cleaned
+2026-03-30 11:44:29,703 [INFO] 🔨 C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\venv_build\Scripts\python.exe -m PyInstaller --noconfirm --clean C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\chiptimer.spec
+2026-03-30 11:45:31,631 [INFO] ✓ PyInstaller completed successfully
+2026-03-30 11:45:31,632 [INFO] ✓ ChipTimer.exe — 6.3 MB
+2026-03-30 11:45:31,633 [WARNING] ⚠ Not found: assets\chiptimer.ico
+2026-03-30 11:45:31,634 [WARNING] ⚠ Not found: assets\chiptimer_logo.png
+2026-03-30 11:45:31,635 [WARNING] ⚠ Not found: assets\logo.png
+2026-03-30 11:45:31,636 [INFO] ✓ _internal
+2026-03-30 11:45:31,737 [INFO] ✓ Total bundle size: 196 MB
+2026-03-30 11:45:31,739 [INFO] 
+2026-03-30 11:45:31,739 [INFO] ============================================================
+2026-03-30 11:45:31,739 [INFO] 🎉 BUILD COMPLETE
+2026-03-30 11:45:31,740 [INFO] ============================================================
+2026-03-30 11:45:31,740 [INFO] 📦 Distribution: C:\Users\demit\OneDrive\Desktop\ChipTimer\New Chiptimer versions\Working Directory\Chip UI-9\dist\ChipTimer
+2026-03-30 11:45:31,740 [INFO] 
+2026-03-30 11:45:31,740 [INFO] DEPLOYMENT:
+2026-03-30 11:45:31,740 [INFO]   Copy the entire 'dist/ChipTimer/' folder to the target machine.
+2026-03-30 11:45:31,741 [INFO]   Run ChipTimer.exe — no Python or installer required.
+2026-03-30 11:45:31,741 [INFO] 
+2026-03-30 11:45:31,741 [INFO] USER DATA (auto-created on first run):
+2026-03-30 11:45:31,741 [INFO]   %LOCALAPPDATA%\ChipTimer\session.sqlite  — active session DB
+2026-03-30 11:45:31,741 [INFO]   %LOCALAPPDATA%\ChipTimer\sessions\      — saved sessions
+2026-03-30 11:45:31,741 [INFO]   %LOCALAPPDATA%\ChipTimer\backups\       — auto Excel backups
+2026-03-30 11:45:31,741 [INFO]   %LOCALAPPDATA%\ChipTimer\logs\          — crash logs
+2026-03-30 11:45:31,741 [INFO]   %APPDATA%\ChipTimer\tokens\            — Google OAuth tokens
+2026-03-30 11:45:31,742 [INFO] 
+2026-03-30 11:45:31,742 [INFO] FIRST RUN CHECKLIST:
+2026-03-30 11:45:31,742 [INFO]   ✓ Session Picker appears immediately (< 3 seconds)
+2026-03-30 11:45:31,743 [INFO]   ✓ Create a new session and open the app
+2026-03-30 11:45:31,743 [INFO]   ✓ Verify Google Sheets login in Settings
+2026-03-30 11:45:31,744 [INFO]   ✓ Add a reader in Devices / Readers and scan a chip
